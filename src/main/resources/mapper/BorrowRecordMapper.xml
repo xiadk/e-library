@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.elibrary.mapper.BorrowRecordMapper">
+
+    <select id="selectById" resultType="com.example.elibrary.domain.BorrowRecord">
+        SELECT id, book_id, member_id, borrow_at, due_at, return_at, status
+        FROM borrow_record
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectActiveByBookAndMember" resultType="com.example.elibrary.domain.BorrowRecord">
+        SELECT id, book_id, member_id, borrow_at, due_at, return_at, status
+        FROM borrow_record
+        WHERE book_id = #{bookId} AND member_id = #{memberId} AND status = 'BORROWED'
+        ORDER BY borrow_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectLatestByBookAndMember" resultType="com.example.elibrary.domain.BorrowRecord">
+        SELECT id, book_id, member_id, borrow_at, due_at, return_at, status
+        FROM borrow_record
+        WHERE book_id = #{bookId} AND member_id = #{memberId}
+        ORDER BY borrow_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByMember" resultType="com.example.elibrary.dto.BorrowRecordVO">
+        SELECT r.id,
+               r.book_id    AS book_id,
+               b.title      AS book_title,
+               b.author     AS book_author,
+               r.member_id  AS member_id,
+               r.borrow_at  AS borrow_at,
+               r.due_at     AS due_at,
+               r.return_at  AS return_at,
+               r.status
+        FROM borrow_record r
+        INNER JOIN book b ON b.id = r.book_id
+        WHERE r.member_id = #{memberId}
+        <if test="onlyActive">
+            AND r.status = 'BORROWED'
+        </if>
+        ORDER BY r.borrow_at DESC
+    </select>
+
+    <insert id="insert" parameterType="com.example.elibrary.domain.BorrowRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO borrow_record (book_id, member_id, borrow_at, due_at, status)
+        VALUES (#{bookId}, #{memberId}, #{borrowAt}, #{dueAt}, #{status})
+    </insert>
+
+    <update id="markReturned">
+        UPDATE borrow_record
+        SET status = 'RETURNED', return_at = CURRENT_TIMESTAMP
+        WHERE id = #{id} AND status = 'BORROWED'
+    </update>
+</mapper>

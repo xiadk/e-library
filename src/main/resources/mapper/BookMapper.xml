@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.elibrary.mapper.BookMapper">
+
+    <sql id="summaryColumns">
+        id, isbn, title, author, publisher, publish_year, category, total_copies, available_copies
+    </sql>
+
+    <sql id="queryCondition">
+        <where>
+            <if test="title != null and title != ''">
+                AND title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="author != null and author != ''">
+                AND author LIKE CONCAT('%', #{author}, '%')
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByQuery" resultType="com.example.elibrary.dto.BookSummary">
+        SELECT <include refid="summaryColumns"/>
+        FROM book
+        <include refid="queryCondition"/>
+        ORDER BY id ASC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*) FROM book
+        <include refid="queryCondition"/>
+    </select>
+
+    <select id="selectById" resultType="com.example.elibrary.domain.Book">
+        SELECT id, isbn, title, author, publisher, publish_year, category, description,
+               total_copies, available_copies, created_at, updated_at
+        FROM book
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.example.elibrary.domain.Book">
+        SELECT id, isbn, title, author, publisher, publish_year, category, description,
+               total_copies, available_copies, created_at, updated_at
+        FROM book
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="decreaseAvailable">
+        UPDATE book
+        SET available_copies = available_copies - 1, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{bookId} AND available_copies > 0
+    </update>
+
+    <update id="increaseAvailable">
+        UPDATE book
+        SET available_copies = available_copies + 1, updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{bookId} AND available_copies &lt; total_copies
+    </update>
+</mapper>
